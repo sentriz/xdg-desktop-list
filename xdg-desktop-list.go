@@ -34,7 +34,7 @@ func main() {
 	}
 
 	for _, appl := range applications {
-		fmt.Fprintf(os.Stdout, "%s\t%s\t%s\n", appl.category, appl.name, appl.command)
+		fmt.Fprintf(os.Stdout, "%s\t%s\t%s\t%s\n", appl.category, appl.name, appl.command, appl.appID)
 	}
 }
 
@@ -44,6 +44,7 @@ type application struct {
 	category        category
 	name            string
 	command         string
+	appID           string
 }
 
 func find(xdgDataDirs []string, numWorkers int) ([]*application, error) {
@@ -140,6 +141,7 @@ func parse(applicationFile string, dirIndex int) (*application, error) {
 
 	var hasApplication bool
 	var command string
+	var startupWMClass string
 
 	reader := bufio.NewScanner(f)
 sc:
@@ -153,6 +155,8 @@ sc:
 			hasApplication = true
 		case strings.HasPrefix(line, "Exec="):
 			_, command, _ = strings.Cut(line, "=")
+		case strings.HasPrefix(line, "StartupWMClass="):
+			_, startupWMClass, _ = strings.Cut(line, "=")
 		case strings.TrimSpace(line) == "":
 			break sc // only read first block
 		}
@@ -165,6 +169,7 @@ sc:
 	command = commandArgReplacer.Replace(command)
 	name := filepath.Base(applicationFile)
 	name = strings.TrimSuffix(name, desktopSuffix)
+	appID := cmp.Or(startupWMClass, name)
 
 	var categ category
 	if strings.HasPrefix(applicationFile, "/home") {
@@ -180,6 +185,7 @@ sc:
 		category:        categ,
 		name:            name,
 		command:         command,
+		appID:           appID,
 	}, nil
 }
 
